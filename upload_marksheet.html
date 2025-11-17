@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="upload-page-container">
+    <div class="upload-hero">
+        <h1>📊 AI-Powered Marksheet Analysis</h1>
+        <p>Upload your 10th or 12th class marksheet and get personalized career recommendations based on your academic performance</p>
+    </div>
+
+    <div class="upload-main-content">
+        <div class="upload-steps">
+            <h2>How It Works</h2>
+            <div class="steps-grid">
+                <div class="step">
+                    <div class="step-icon">📤</div>
+                    <h3>Upload</h3>
+                    <p>Upload your marksheet image or enter marks manually</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">🤖</div>
+                    <h3>AI Analysis</h3>
+                    <p>Our AI extracts and analyzes your academic performance</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">🎯</div>
+                    <h3>Get Recommendations</h3>
+                    <p>Receive personalized career path suggestions</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="upload-form-container">
+            <div class="upload-tabs">
+                <button class="tab-btn active" onclick="switchTab('upload')" id="uploadTab">
+                    📱 Upload Image
+                </button>
+                <button class="tab-btn" onclick="switchTab('manual')" id="manualTab">
+                    ✏️ Enter Manually
+                </button>
+            </div>
+
+            <!-- Upload Tab Content -->
+            <div id="uploadContent" class="tab-content active">
+                <form id="uploadForm" action="{{ url_for('analyze_marksheet') }}" method="post" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="class_type_upload">📚 Select Class</label>
+                            <select name="class_type" id="class_type_upload" required>
+                                <option value="">Choose your class</option>
+                                <option value="10th">10th Class</option>
+                                <option value="12th">12th Class</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="board_upload">🏫 Select Board</label>
+                            <select name="board" id="board_upload" required>
+                                <option value="">Select your board</option>
+                                <option value="CBSE">CBSE</option>
+                                <option value="ICSE">ICSE</option>
+                                <option value="State Board">State Board</option>
+                                <option value="JKBOSE">JKBOSE</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="file-upload-area">
+                        <div class="file-upload-box" id="fileUploadBox">
+                            <input type="file" name="marksheet" id="marksheetFile" accept=".pdf,.jpg,.jpeg,.png" required hidden>
+                            <div class="upload-placeholder" id="uploadPlaceholder">
+                                <div class="upload-icon">📄</div>
+                                <h3>Drop your marksheet here or click to browse</h3>
+                                <p>Supports: PDF, JPG, PNG (Max 5MB)</p>
+                                <button type="button" class="browse-btn" onclick="document.getElementById('marksheetFile').click()">
+                                    Choose File
+                                </button>
+                            </div>
+                            <div class="file-preview" id="filePreview" style="display: none;">
+                                <div class="file-info">
+                                    <span class="file-name" id="fileName"></span>
+                                    <span class="file-size" id="fileSize"></span>
+                                    <button type="button" class="remove-file" onclick="removeFile()">❌</button>
+                                </div>
+                                <img id="imagePreview" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="analyze-btn" onclick="showProcessing('upload')">
+                        🚀 Analyze Marksheet with AI
+                    </button>
+
+                    <div id="processingIndicatorUpload" class="processing-indicator" style="display: none;">
+                        <div class="processing-animation">
+                            <div class="spinner"></div>
+                            <p class="processing-status">📁 Processing your marksheet using AI-powered OCR...</p>
+                            <p>This usually takes 5-15 seconds depending on image complexity...</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <button type="button" class="manual-fallback-btn" onclick="switchToManual()" style="display: none;">
+                            Switch to Manual Entry
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Manual Entry Tab Content -->
+            <div id="manualContent" class="tab-content">
+                <form id="manualForm" action="{{ url_for('analyze_marksheet') }}" method="post">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="class_type_manual">📚 Select Class</label>
+                            <select name="class_type" id="class_type_manual" required onchange="generateSubjectFields()">
+                                <option value="">Choose your class</option>
+                                <option value="10th">10th Class</option>
+                                <option value="12th">12th Class</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="board_manual">🏫 Select Board</label>
+                            <select name="board" id="board_manual" required>
+                                <option value="">Select your board</option>
+                                <option value="CBSE">CBSE</option>
+                                <option value="ICSE">ICSE</option>
+                                <option value="State Board">State Board</option>
+                                <option value="JKBOSE">JKBOSE</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="manual-marks-container" id="manualMarksContainer">
+                        <h3>📝 Enter Your Marks</h3>
+                        <p>Please select a class first to see the subjects</p>
+                    </div>
+
+                    <button type="submit" class="analyze-btn" onclick="showProcessing('manual')">
+                        📊 Analyze My Performance
+                    </button>
+
+                    <div id="processingIndicatorManual" class="processing-indicator" style="display: none;">
+                        <div class="processing-animation">
+                            <div class="spinner"></div>
+                            <p>📊 Analyzing your academic performance...</p>
+                            <p>Generating personalized career recommendations...</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="upload-benefits">
+            <h2>Why Use Our AI Analysis?</h2>
+            <div class="benefits-grid">
+                <div class="benefit">
+                    <div class="benefit-icon">⚡</div>
+                    <h3>Fast & Accurate</h3>
+                    <p>Advanced OCR technology extracts marks in seconds</p>
+                </div>
+                <div class="benefit">
+                    <div class="benefit-icon">🎯</div>
+                    <h3>Personalized</h3>
+                    <p>Recommendations based on your actual performance</p>
+                </div>
+                <div class="benefit">
+                    <div class="benefit-icon">🔒</div>
+                    <h3>Secure</h3>
+                    <p>Your data is processed securely and privately</p>
+                </div>
+                <div class="benefit">
+                    <div class="benefit-icon">🎓</div>
+                    <h3>Expert Guidance</h3>
+                    <p>Career suggestions from education experts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if partial_marks %}
+<script id="partialMarksData" type="application/json">{{ partial_marks | tojson | safe }}</script>
+{% endif %}
+
+<script>
+function switchTab(tab) {
+    // Remove active class from all tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Add active class to selected tab
+    if (tab === 'upload') {
+        document.getElementById('uploadTab').classList.add('active');
+        document.getElementById('uploadContent').classList.add('active');
+    } else {
+        document.getElementById('manualTab').classList.add('active');
+        document.getElementById('manualContent').classList.add('active');
+    }
+}
+
+function switchToManual() {
+    switchTab('manual');
+    document.getElementById('processingIndicatorUpload').style.display = 'none';
+    
+    // Copy class type and board from upload form if available
+    const uploadClassType = document.getElementById('class_type_upload').value;
+    const uploadBoard = document.getElementById('board_upload').value;
+    
+    if (uploadClassType) {
+        document.getElementById('class_type_manual').value = uploadClassType;
+        generateSubjectFields(); // This will now use partial marks
+    }
+    if (uploadBoard) {
+        document.getElementById('board_manual').value = uploadBoard;
+    }
+    
+    // Show notification about partial extraction
+    const partialMarksElement = document.getElementById('partialMarksData');
+    if (partialMarksElement) {
+        try {
+            const partialMarks = JSON.parse(partialMarksElement.textContent);
+            if (Object.keys(partialMarks).length > 0) {
+                setTimeout(() => {
+                    alert('🤖 Good news! We were able to extract some marks from your image. They are pre-filled in the form below. Please verify and complete the missing ones.');
+                }, 500);
+            }
+        } catch (e) {
+            console.log('No partial marks data available');
+        }
+    }
+}
+
+// File upload handling
+document.getElementById('marksheetFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        document.getElementById('uploadPlaceholder').style.display = 'none';
+        document.getElementById('filePreview').style.display = 'block';
+        
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+        
+        // Show image preview if it's an image
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('imagePreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+});
+
+// Drag and drop
+const fileUploadBox = document.getElementById('fileUploadBox');
+fileUploadBox.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    fileUploadBox.classList.add('drag-over');
+});
+
+fileUploadBox.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    fileUploadBox.classList.remove('drag-over');
+});
+
+fileUploadBox.addEventListener('drop', function(e) {
+    e.preventDefault();
+    fileUploadBox.classList.remove('drag-over');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        document.getElementById('marksheetFile').files = files;
+        document.getElementById('marksheetFile').dispatchEvent(new Event('change'));
+    }
+});
+
+function removeFile() {
+    document.getElementById('marksheetFile').value = '';
+    document.getElementById('uploadPlaceholder').style.display = 'block';
+    document.getElementById('filePreview').style.display = 'none';
+    document.getElementById('imagePreview').style.display = 'none';
+}
+
+function showProcessing(type) {
+    const form = type === 'upload' ? document.getElementById('uploadForm') : document.getElementById('manualForm');
+    const indicator = type === 'upload' ? document.getElementById('processingIndicatorUpload') : document.getElementById('processingIndicatorManual');
+    
+    // Validate form first
+    if (!form.checkValidity()) {
+        return false;
+    }
+    
+    indicator.style.display = 'block';
+    
+    if (type === 'upload') {
+        // Enhanced processing feedback for upload
+        const statusText = indicator.querySelector('.processing-status');
+        const progressBar = indicator.querySelector('.progress-fill');
+        
+        // Simulate processing stages with realistic timing
+        const stages = [
+            { text: '📁 Uploading and validating file...', progress: 15, delay: 1000 },
+            { text: '🔍 Analyzing image quality and format...', progress: 30, delay: 2000 },
+            { text: '🖼️ Preprocessing image for OCR...', progress: 45, delay: 2500 },
+            { text: '🔧 Running AI-powered text recognition...', progress: 70, delay: 3000 },
+            { text: '📊 Extracting and validating marks...', progress: 85, delay: 2000 },
+            { text: '✅ Finalizing analysis...', progress: 95, delay: 1000 }
+        ];
+        
+        let currentStage = 0;
+        
+        function updateStage() {
+            if (currentStage < stages.length && indicator.style.display === 'block') {
+                const stage = stages[currentStage];
+                statusText.textContent = stage.text;
+                progressBar.style.width = stage.progress + '%';
+                
+                currentStage++;
+                
+                setTimeout(updateStage, stage.delay);
+            }
+        }
+        
+        updateStage();
+        
+        // Show fallback option after 12 seconds (increased from 8)
+        setTimeout(() => {
+            const fallbackBtn = indicator.querySelector('.manual-fallback-btn');
+            if (fallbackBtn && indicator.style.display === 'block') {
+                fallbackBtn.style.display = 'block';
+                statusText.textContent = '⏰ Processing is taking longer than expected...';
+            }
+        }, 12000);
+    }
+    
+    return true;
+}
+
+function generateSubjectFields() {
+    const classType = document.getElementById('class_type_manual').value;
+    const container = document.getElementById('manualMarksContainer');
+    
+    if (!classType) {
+        container.innerHTML = '<h3>📝 Enter Your Marks</h3><p>Please select a class first to see the subjects</p>';
+        return;
+    }
+    
+    let subjects = [];
+    if (classType === '10th') {
+        subjects = ['English', 'Mathematics', 'Science', 'Social Science', 'Hindi/Regional Language'];
+    } else if (classType === '12th') {
+        subjects = ['English', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Economics', 'Accountancy', 'Business Studies', 'History', 'Geography', 'Political Science', 'Psychology'];
+    }
+    
+    // Get partial marks from OCR if available
+    let partialMarks = {};
+    const partialMarksElement = document.getElementById('partialMarksData');
+    if (partialMarksElement) {
+        try {
+            partialMarks = JSON.parse(partialMarksElement.textContent);
+        } catch (e) {
+            console.log('No partial marks data available');
+        }
+    }
+    console.log('Partial marks from OCR:', partialMarks);
+    
+    let html = '<h3>📝 Enter Your Marks</h3>';
+    if (Object.keys(partialMarks).length > 0) {
+        html += '<div class="ocr-notice">🤖 Some marks were automatically extracted from your image. Please verify and complete the missing ones for accurate recommendations.</div>';
+        html += '<div class="ocr-help">✅ = Auto-detected | ❓ = Please enter manually</div>';
+    }
+    html += '<div class="subjects-grid">';
+    
+    subjects.forEach(subject => {
+        const fieldName = subject.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        const ocrKey = `marks_${fieldName}`;
+        const ocrValue = partialMarks[ocrKey] || '';
+        const isPreFilled = ocrValue !== '';
+        
+        html += `
+            <div class="subject-input ${isPreFilled ? 'pre-filled' : ''}">
+                <label for="${fieldName}">${subject} ${isPreFilled ? '✅' : '❓'}</label>
+                <input type="number" name="marks_${fieldName}" id="${fieldName}" 
+                       min="0" max="100" placeholder="${isPreFilled ? 'Auto-detected' : 'Enter marks'}" 
+                       value="${ocrValue}" ${isPreFilled ? 'class="ocr-filled"' : ''} 
+                       title="${isPreFilled ? 'This mark was automatically detected from your image' : 'Please enter your mark manually'}">
+                <span class="input-suffix">/ 100</span>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
+}
+</script>
+{% endblock %}

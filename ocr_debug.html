@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Debug Tool - Career Advisor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .debug-result {
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .text-preview {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 5px 0;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h2>🔍 OCR Debug Tool</h2>
+        <p class="text-muted">Upload a marksheet image to see detailed OCR analysis</p>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Upload Marksheet</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="debugForm" enctype="multipart/form-data">
+                            <div class="mb-3">
+                                <label for="class_type" class="form-label">Class Type</label>
+                                <select class="form-select" id="class_type" name="class_type" required>
+                                    <option value="10th">10th Class</option>
+                                    <option value="12th">12th Class</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="marksheet" class="form-label">Marksheet Image</label>
+                                <input type="file" class="form-control" id="marksheet" name="file" 
+                                       accept=".jpg,.jpeg,.png,.pdf" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">🔍 Analyze OCR</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Debug Results</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="results" class="debug-result">
+                            <p class="text-muted">Upload a file to see debug results...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>OCR Attempts Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="ocrDetails"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-3">
+            <a href="{{ url_for('upload_marksheet') }}" class="btn btn-secondary">← Back to Main App</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('debugForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('file', document.getElementById('marksheet').files[0]);
+            formData.append('class_type', document.getElementById('class_type').value);
+            
+            document.getElementById('results').innerHTML = '<p class="text-info">🔄 Analyzing...</p>';
+            document.getElementById('ocrDetails').innerHTML = '';
+            
+            fetch('/ocr-debug', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayResults(data);
+            })
+            .catch(error => {
+                document.getElementById('results').innerHTML = 
+                    `<p class="text-danger">❌ Error: ${error.message}</p>`;
+            });
+        });
+        
+        function displayResults(data) {
+            let html = `
+                <h6>📁 File Info:</h6>
+                <p>Name: ${data.file_info?.name || 'N/A'}<br>
+                Size: ${data.file_info?.size_mb?.toFixed(2) || 'N/A'} MB</p>
+                
+                <h6>🖼️ Preprocessing:</h6>
+                <p>Status: ${data.preprocessing?.status || 'N/A'}<br>
+                Variants: ${data.preprocessing?.variants_created?.join(', ') || 'N/A'}</p>
+                
+                <h6>🎯 Final Results:</h6>
+                <p>Subjects Found: ${Object.keys(data.final_marks || {}).length}</p>
+            `;
+            
+            if (data.final_marks && Object.keys(data.final_marks).length > 0) {
+                html += '<p><strong>Extracted Marks:</strong></p><ul>';
+                for (const [subject, mark] of Object.entries(data.final_marks)) {
+                    html += `<li>${subject.replace('_', ' ')}: ${mark}</li>`;
+                }
+                html += '</ul>';
+            } else {
+                html += '<p class="text-warning">⚠️ No marks extracted</p>';
+            }
+            
+            if (data.extraction_error) {
+                html += `<p class="text-danger">Error: ${data.extraction_error}</p>`;
+            }
+            
+            document.getElementById('results').innerHTML = html;
+            
+            // Display OCR attempts
+            if (data.ocr_attempts) {
+                let detailsHtml = '<h6>🔧 OCR Attempts:</h6>';
+                data.ocr_attempts.forEach((attempt, index) => {
+                    detailsHtml += `
+                        <div class="mb-3 p-3 border rounded">
+                            <h6>Attempt ${index + 1}: ${attempt.variant} - ${attempt.config}</h6>
+                    `;
+                    
+                    if (attempt.error) {
+                        detailsHtml += `<p class="text-danger">❌ Error: ${attempt.error}</p>`;
+                    } else {
+                        detailsHtml += `
+                            <p><strong>Text Length:</strong> ${attempt.text_length} characters</p>
+                            <p><strong>Marks Found:</strong> ${attempt.marks_found}</p>
+                        `;
+                        
+                        if (attempt.marks_found > 0) {
+                            detailsHtml += '<p><strong>Extracted:</strong> ';
+                            for (const [subject, mark] of Object.entries(attempt.marks)) {
+                                detailsHtml += `${subject}: ${mark}, `;
+                            }
+                            detailsHtml = detailsHtml.slice(0, -2) + '</p>';
+                        }
+                        
+                        if (attempt.text_preview) {
+                            detailsHtml += `
+                                <p><strong>Text Preview:</strong></p>
+                                <div class="text-preview">${attempt.text_preview}</div>
+                            `;
+                        }
+                    }
+                    
+                    detailsHtml += '</div>';
+                });
+                
+                document.getElementById('ocrDetails').innerHTML = detailsHtml;
+            }
+        }
+    </script>
+</body>
+</html>

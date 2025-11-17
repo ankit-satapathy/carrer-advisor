@@ -1,0 +1,572 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="user-welcome">
+            <div class="user-avatar">
+                <span class="avatar-icon">👨‍🎓</span>
+            </div>
+            <div class="welcome-content">
+                <h1>Welcome back, <span class="username">{{ user.username }}</span>!</h1>
+                <p class="welcome-subtitle">Your personalized career guidance dashboard</p>
+            </div>
+        </div>
+        <div class="quick-stats">
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ quiz_results|length }}</div>
+                    <div class="stat-label">Assessments</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ user.current_education or 'Not Set' }}</div>
+                    <div class="stat-label">Education Level</div>
+                </div>
+            </div>
+            {% if user_stream %}
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ user_stream|title }}</div>
+                    <div class="stat-label">Preferred Stream</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Personalized Insights -->
+    {% if insights %}
+    <div class="insights-section">
+        <h2>📊 Your Personalized Insights</h2>
+        <div class="insights-grid">
+            {% for insight in insights %}
+            <div class="insight-card">
+                <div class="insight-icon">{{ insight.icon }}</div>
+                <div class="insight-content">
+                    <h3>{{ insight.title }}</h3>
+                    <p>{{ insight.description }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Dashboard Grid -->
+    <div class="dashboard-main-grid">
+        <!-- Recommended Colleges -->
+        {% if personalized_colleges %}
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>🏫 Recommended Colleges for You</h2>
+                <a href="{{ url_for('colleges') }}{% if user_stream %}?stream={{ user_stream }}{% endif %}" class="view-all-btn">View All</a>
+            </div>
+            <div class="colleges-quick-grid">
+                {% for college in personalized_colleges[:3] %}
+                <div class="college-quick-card">
+                    <div class="college-quick-header">
+                        <h3>{{ college.name }}</h3>
+                        <span class="college-location">{{ college.location }}</span>
+                    </div>
+                    <div class="college-quick-content">
+                        <div class="streams-offered">
+                            {% if college.streams_offered %}
+                            {% for stream in college.streams_offered.split(',')[:3] %}
+                            <span class="stream-tag">{{ stream.strip() }}</span>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="college-quick-footer">
+                        <a href="{{ url_for('colleges') }}" class="explore-btn">Explore</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recommended Career Paths -->
+        {% if personalized_careers %}
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>🚀 Career Paths for You</h2>
+                <a href="{{ url_for('career_paths') }}{% if user_stream %}?stream={{ user_stream }}{% endif %}" class="view-all-btn">View All</a>
+            </div>
+            <div class="careers-quick-grid">
+                {% for career in personalized_careers[:3] %}
+                <div class="career-quick-card">
+                    <div class="career-quick-header">
+                        <h3>{{ career.course }}</h3>
+                        <span class="career-stream">{{ career.stream }}</span>
+                    </div>
+                    <div class="career-quick-content">
+                        <p>{{ career.jobs[:100] }}{% if career.jobs|length > 100 %}...{% endif %}</p>
+                    </div>
+                    <div class="career-quick-footer">
+                        <a href="{{ url_for('career_paths', stream=career.stream) }}" class="explore-btn">Learn More</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recommended Courses -->
+        {% if recommended_courses %}
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>📚 Recommended Courses</h2>
+                <a href="{{ url_for('profile') }}" class="view-all-btn">Update Profile</a>
+            </div>
+            <div class="courses-quick-grid">
+                {% for course in recommended_courses[:4] %}
+                <div class="course-quick-card">
+                    <div class="course-icon">🎓</div>
+                    <div class="course-content">
+                        <h4>{{ course }}</h4>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>⚡ Quick Actions</h2>
+            </div>
+            <div class="quick-actions-grid">
+                <a href="{{ url_for('quiz') }}" class="action-card quiz-action">
+                    <div class="action-icon">🧠</div>
+                    <div class="action-content">
+                        <h3>Take Career Quiz</h3>
+                        <p>Discover your ideal career path</p>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('upload_marksheet') }}" class="action-card analysis-action">
+                    <div class="action-icon">📊</div>
+                    <div class="action-content">
+                        <h3>AI Analysis</h3>
+                        <p>Upload your marksheet</p>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('colleges') }}" class="action-card colleges-action">
+                    <div class="action-icon">🏫</div>
+                    <div class="action-content">
+                        <h3>Find Colleges</h3>
+                        <p>Explore institutions</p>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('profile') }}" class="action-card profile-action">
+                    <div class="action-icon">👤</div>
+                    <div class="action-content">
+                        <h3>Update Profile</h3>
+                        <p>Personalize experience</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Recent Assessment -->
+        {% if quiz_results %}
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>📈 Your Latest Assessment</h2>
+                <a href="{{ url_for('quiz') }}" class="view-all-btn">Take New Quiz</a>
+            </div>
+            <div class="latest-assessment">
+                {% set latest_result = quiz_results[0] %}
+                <div class="assessment-card">
+                    <div class="assessment-header">
+                        <div class="assessment-date">
+                            <span class="date-icon">📅</span>
+                            <span>{{ latest_result.created_at.strftime('%B %d, %Y') }}</span>
+                        </div>
+                        <div class="assessment-badge">
+                            <span class="badge-text">{{ latest_result.stream|title }}</span>
+                        </div>
+                    </div>
+                    <div class="assessment-content">
+                        <h3>Recommended Stream: {{ latest_result.stream|title }}</h3>
+                        <p>Based on your assessment, this stream aligns perfectly with your interests and strengths.</p>
+                    </div>
+                    <div class="assessment-actions">
+                        <a href="{{ url_for('career_paths', stream=latest_result.stream) }}" class="action-btn primary">
+                            <span class="btn-icon">🗺️</span>
+                            <span>Explore Career Paths</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- No Assessment Yet -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>🎯 Get Started</h2>
+            </div>
+            <div class="get-started-card">
+                <div class="get-started-content">
+                    <div class="get-started-icon">🚀</div>
+                    <h3>Take Your First Career Assessment</h3>
+                    <p>Discover your ideal career path through our comprehensive aptitude test. Get personalized recommendations based on your interests and strengths.</p>
+                    <a href="{{ url_for('quiz') }}" class="get-started-btn">
+                        <span class="btn-icon">🎯</span>
+                        <span>Start Assessment</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Dashboard-specific styles */
+.insights-section {
+    margin: 2rem 0;
+}
+
+.insights-section h2 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+}
+
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.insight-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.insight-card:hover {
+    transform: translateY(-3px);
+}
+
+.insight-icon {
+    font-size: 2rem;
+    background: rgba(255,255,255,0.8);
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.insight-content h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.insight-content p {
+    margin: 0;
+    color: #6c757d;
+    line-height: 1.4;
+}
+
+.dashboard-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.dashboard-section {
+    background: white;
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #f8f9fa;
+}
+
+.section-header h2 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 1.3rem;
+}
+
+.view-all-btn {
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: background 0.3s ease;
+}
+
+.view-all-btn:hover {
+    background: #2980b9;
+}
+
+/* College cards */
+.colleges-quick-grid, .careers-quick-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.college-quick-card, .career-quick-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 1rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.college-quick-card:hover, .career-quick-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.college-quick-header h3, .career-quick-header h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+    font-size: 1rem;
+}
+
+.college-location, .career-stream {
+    color: #6c757d;
+    font-size: 0.8rem;
+}
+
+.stream-tag {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    margin-right: 0.5rem;
+}
+
+.explore-btn {
+    background: #28a745;
+    color: white;
+    text-decoration: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    transition: background 0.3s ease;
+}
+
+.explore-btn:hover {
+    background: #218838;
+}
+
+/* Course cards */
+.courses-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.course-quick-card {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    transition: transform 0.3s ease;
+}
+
+.course-quick-card:hover {
+    transform: translateY(-2px);
+    background: #e9ecef;
+}
+
+.course-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.course-content h4 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 0.9rem;
+}
+
+/* Quick actions */
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.action-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.action-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.action-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+}
+
+.action-content h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+    font-size: 1rem;
+}
+
+.action-content p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 0.8rem;
+}
+
+/* Assessment card */
+.assessment-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+}
+
+.assessment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.assessment-badge {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.8rem;
+}
+
+.assessment-content h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+}
+
+.assessment-content p {
+    margin: 0 0 1rem 0;
+    color: #6c757d;
+    line-height: 1.5;
+}
+
+.assessment-actions .action-btn {
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    transition: background 0.3s ease;
+}
+
+.assessment-actions .action-btn:hover {
+    background: #2980b9;
+}
+
+/* Get started card */
+.get-started-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 15px;
+    padding: 2rem;
+    text-align: center;
+    color: white;
+}
+
+.get-started-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.get-started-content h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.3rem;
+}
+
+.get-started-content p {
+    margin: 0 0 1.5rem 0;
+    opacity: 0.9;
+    line-height: 1.5;
+}
+
+.get-started-btn {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    text-decoration: none;
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    transition: background 0.3s ease;
+}
+
+.get-started-btn:hover {
+    background: rgba(255,255,255,0.3);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .dashboard-main-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .insights-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .quick-actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .courses-quick-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="results-container">
+    <!-- Results Header -->
+    <div class="results-header">
+        <div class="success-icon">
+            <span class="icon">🎯</span>
+        </div>
+        <h1>Your Career Assessment Results</h1>
+        <p class="results-subtitle">Discover your ideal career path based on your unique profile</p>
+    </div>
+    
+    <!-- Main Results Grid -->
+    <div class="results-grid">
+        <!-- Primary Recommendation -->
+        <div class="result-summary card">
+            <div class="card-header">
+                <h2>🌟 Recommended Stream</h2>
+            </div>
+            <div class="card-content">
+                <div class="stream-recommendation">
+                    <span class="stream-name">{{ stream|capitalize }}</span>
+                    <p class="stream-description">This stream aligns perfectly with your interests, aptitudes, and career goals based on your assessment responses.</p>
+                </div>
+                <div class="confidence-meter">
+                    <div class="confidence-label">Match Confidence</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: {{ (scores.values() | list | max) }}%"></div>
+                    </div>
+                    <div class="confidence-value">{{ (scores.values() | list | max) }}%</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recommended Courses -->
+        <div class="recommended-courses card">
+            <div class="card-header">
+                <h3>📚 Recommended Courses</h3>
+                <p class="card-subtitle">Top courses that match your profile</p>
+            </div>
+            <div class="card-content">
+                <div class="courses-grid">
+                    {% for course in courses %}
+                        <div class="course-item">
+                            <div class="course-icon">🎓</div>
+                            <div class="course-name">{{ course }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Aptitude Scores -->
+        <div class="aptitude-scores card">
+            <div class="card-header">
+                <h3>📊 Your Aptitude Analysis</h3>
+                <p class="card-subtitle">Breakdown of your strengths across different areas</p>
+            </div>
+            <div class="card-content">
+                <div class="scores-list">
+                    {% for category, score in scores.items() %}
+                        <div class="score-item">
+                            <div class="score-info">
+                                <span class="score-label">{{ category|capitalize }}</span>
+                                <span class="score-percentage">{{ score }}%</span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: {{ score }}%" data-score="{{ score }}"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Career Insights -->
+        <div class="career-insights card">
+            <div class="card-header">
+                <h3>💡 Career Insights</h3>
+                <p class="card-subtitle">What this means for your future</p>
+            </div>
+            <div class="card-content">
+                <div class="insights-grid">
+                    <div class="insight-item">
+                        <div class="insight-icon">🚀</div>
+                        <div class="insight-content">
+                            <h4>Career Growth</h4>
+                            <p>High potential for advancement in {{ stream }} fields with continuous learning.</p>
+                        </div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="insight-icon">💼</div>
+                        <div class="insight-content">
+                            <h4>Industry Demand</h4>
+                            <p>Strong market demand for professionals in your recommended stream.</p>
+                        </div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="insight-icon">🎯</div>
+                        <div class="insight-content">
+                            <h4>Perfect Match</h4>
+                            <p>Your skills and interests align well with this career direction.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="action-section">
+        <div class="action-buttons">
+            <a href="{{ url_for('career_paths') }}" class="action-btn primary">
+                <span class="btn-icon">🗺️</span>
+                <span>Explore Career Paths</span>
+            </a>
+            <a href="{{ url_for('colleges') }}" class="action-btn secondary">
+                <span class="btn-icon">🏫</span>
+                <span>Find Colleges</span>
+            </a>
+            <a href="{{ url_for('quiz') }}" class="action-btn outline">
+                <span class="btn-icon">🔄</span>
+                <span>Retake Assessment</span>
+            </a>
+        </div>
+        
+        <div class="next-steps">
+            <h4>🎯 Next Steps</h4>
+            <ul>
+                <li>Research specific courses in your recommended stream</li>
+                <li>Explore colleges that offer these programs</li>
+                <li>Connect with professionals in your field of interest</li>
+                <li>Consider internships or job shadowing opportunities</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,513 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <div class="dashboard-header">
+        <h1>Admin Dashboard</h1>
+        <p>Manage registration requests and system settings</p>
+    </div>
+    
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+                <div class="stat-number">{{ pending_requests|length }}</div>
+                <div class="stat-label">Pending Requests</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <div class="stat-number">{{ recent_activities|selectattr('status', 'equalto', 'approved')|list|length }}</div>
+                <div class="stat-label">Approved Today</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">❌</div>
+            <div class="stat-content">
+                <div class="stat-number">{{ recent_activities|selectattr('status', 'equalto', 'rejected')|list|length }}</div>
+                <div class="stat-label">Rejected Today</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="dashboard-content">
+        <div class="requests-section">
+            <h2>Pending Registration Requests</h2>
+            {% if pending_requests %}
+            <div class="requests-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Organization</th>
+                            <th>Type</th>
+                            <th>Contact Person</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Submitted</th>
+                            <th>Documents</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in pending_requests %}
+                        <tr>
+                            <td>{{ request.organization_name }}</td>
+                            <td>
+                                <span class="badge {{ request.user_type }}">
+                                    {{ request.user_type|title }}
+                                </span>
+                            </td>
+                            <td>{{ request.contact_person }}</td>
+                            <td>{{ request.email }}</td>
+                            <td>{{ request.phone }}</td>
+                            <td>{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <button class="btn-secondary small" onclick="showDocuments('{{ request.id }}')">
+                                    View ({{ (request.documents_submitted|from_json)|length }})
+                                </button>
+                            </td>
+                            <td>
+                                <button class="btn-success small" onclick="approveRequest('{{ request.id }}')">
+                                    Approve
+                                </button>
+                                <button class="btn-danger small" onclick="showRejectModal('{{ request.id }}')">
+                                    Reject
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="no-requests">
+                <div class="no-requests-icon">📋</div>
+                <p>No pending registration requests</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="activities-section">
+            <h2>Recent Activities</h2>
+            {% if recent_activities %}
+            <div class="activities-list">
+                {% for activity in recent_activities %}
+                <div class="activity-item">
+                    <div class="activity-header">
+                        <span class="activity-icon {{ activity.status }}">
+                            {% if activity.status == 'approved' %}✅{% else %}❌{% endif %}
+                        </span>
+                        <div class="activity-info">
+                            <h4>{{ activity.organization_name }}</h4>
+                            <p>{{ activity.user_type|title }} registration {{ activity.status }}</p>
+                        </div>
+                        <div class="activity-meta">
+                            <span class="activity-date">{{ activity.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                            {% if activity.reviewed_by_name %}
+                            <span class="reviewed-by">by {{ activity.reviewed_by_name }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if activity.remarks %}
+                    <div class="activity-remarks">
+                        <strong>Remarks:</strong> {{ activity.remarks }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="no-activities">
+                <div class="no-activities-icon">📊</div>
+                <p>No recent activities</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Document Viewer Modal -->
+<div class="modal" id="documentsModal">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <h3>Submitted Documents</h3>
+            <button class="modal-close" onclick="closeModal('documentsModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="documentsContent">
+            <!-- Documents will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<!-- Reject Request Modal -->
+<div class="modal" id="rejectModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Reject Registration Request</h3>
+            <button class="modal-close" onclick="closeModal('rejectModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="rejectRequestId">
+            <div class="input-group">
+                <label for="rejectRemarks">Remarks (Optional)</label>
+                <textarea id="rejectRemarks" placeholder="Reason for rejection" rows="3"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
+                <button class="btn-danger" onclick="rejectRequest()">Reject Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.admin-dashboard {
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.dashboard-header h1 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-header p {
+    color: #7f8c8d;
+    margin-top: 0;
+}
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.stat-icon {
+    font-size: 2rem;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+
+.stat-content .stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 0;
+    color: #2c3e50;
+}
+
+.stat-content .stat-label {
+    color: #7f8c8d;
+    margin: 0;
+}
+
+.dashboard-content {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+.requests-section h2, .activities-section h2 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+}
+
+.requests-table {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.requests-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.requests-table th, .requests-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.requests-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.badge.company {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.badge.college {
+    background: #e8f5e9;
+    color: #388e3c;
+}
+
+.btn-secondary.small, .btn-success.small, .btn-danger.small {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.25rem;
+}
+
+.no-requests, .no-activities {
+    text-align: center;
+    padding: 3rem;
+    color: #7f8c8d;
+}
+
+.no-requests-icon, .no-activities-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.activities-list {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.activity-item {
+    padding: 1.5rem;
+    border-bottom: 1px solid #eee;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.activity-icon {
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.activity-icon.approved {
+    background: #e8f5e9;
+    color: #388e3c;
+}
+
+.activity-icon.rejected {
+    background: #ffebee;
+    color: #d32f2f;
+}
+
+.activity-info h4 {
+    margin: 0 0 0.25rem 0;
+    color: #2c3e50;
+}
+
+.activity-info p {
+    margin: 0;
+    color: #7f8c8d;
+}
+
+.activity-meta {
+    margin-left: auto;
+    text-align: right;
+}
+
+.activity-date {
+    display: block;
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.reviewed-by {
+    display: block;
+    color: #95a5a6;
+    font-size: 0.8rem;
+}
+
+.activity-remarks {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 5px;
+    font-size: 0.9rem;
+}
+
+.modal-content.large {
+    max-width: 800px;
+    width: 90%;
+}
+
+.document-preview {
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid #eee;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.document-icon {
+    font-size: 2rem;
+}
+
+.document-info {
+    flex: 1;
+}
+
+.document-name {
+    font-weight: 500;
+    margin: 0 0 0.25rem 0;
+}
+
+.document-actions a {
+    color: #3498db;
+    text-decoration: none;
+    margin-right: 1rem;
+}
+
+.document-actions a:hover {
+    text-decoration: underline;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard {
+        padding: 1rem;
+    }
+    
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .requests-table {
+        overflow-x: auto;
+    }
+    
+    .requests-table table {
+        min-width: 800px;
+    }
+    
+    .activity-header {
+        flex-wrap: wrap;
+    }
+    
+    .activity-meta {
+        margin-left: 3rem;
+        width: 100%;
+        margin-top: 1rem;
+    }
+}
+</style>
+
+<script>
+function showDocuments(requestId) {
+    // In a real implementation, this would fetch document details from the server
+    const modal = document.getElementById('documentsModal');
+    const content = document.getElementById('documentsContent');
+    
+    // Mock document data - in real implementation, this would come from server
+    content.innerHTML = `
+        <p>Loading documents for request #${requestId}...</p>
+        <div class="document-preview">
+            <div class="document-icon">📄</div>
+            <div class="document-info">
+                <div class="document-name">company_registration_certificate.pdf</div>
+                <div class="document-type">PDF Document</div>
+            </div>
+            <div class="document-actions">
+                <a href="#" target="_blank">View</a>
+                <a href="#">Download</a>
+            </div>
+        </div>
+        <div class="document-preview">
+            <div class="document-icon">📄</div>
+            <div class="document-info">
+                <div class="document-name">business_license.jpg</div>
+                <div class="document-type">Image Document</div>
+            </div>
+            <div class="document-actions">
+                <a href="#" target="_blank">View</a>
+                <a href="#">Download</a>
+            </div>
+        </div>
+    `;
+    
+    modal.style.display = 'flex';
+}
+
+function approveRequest(requestId) {
+    if (confirm('Are you sure you want to approve this registration request?')) {
+        // In a real implementation, this would send an AJAX request to approve the request
+        alert(`Request #${requestId} approved! In a real implementation, this would update the database.`);
+        // Refresh the page to show updated status
+        location.reload();
+    }
+}
+
+function showRejectModal(requestId) {
+    document.getElementById('rejectRequestId').value = requestId;
+    document.getElementById('rejectModal').style.display = 'flex';
+}
+
+function rejectRequest() {
+    const requestId = document.getElementById('rejectRequestId').value;
+    const remarks = document.getElementById('rejectRemarks').value;
+    
+    // In a real implementation, this would send an AJAX request to reject the request
+    alert(`Request #${requestId} rejected! Remarks: ${remarks || 'None provided'}. In a real implementation, this would update the database.`);
+    
+    closeModal('rejectModal');
+    // Refresh the page to show updated status
+    location.reload();
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+// Close modals when clicking outside
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

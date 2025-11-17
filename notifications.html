@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="notifications-container">
+    <div class="notifications-header">
+        <h1>Notifications</h1>
+        <p>Your recent notifications and updates</p>
+    </div>
+    
+    <div class="notifications-content">
+        {% if notifications %}
+        <div class="notifications-list">
+            {% for notification in notifications %}
+            <div class="notification-item {% if not notification.is_read %}unread{% endif %}">
+                <div class="notification-icon {{ notification.type }}">
+                    {% if notification.type == 'approval' %}✅{% elif notification.type == 'rejection' %}❌{% else %}ℹ️{% endif %}
+                </div>
+                <div class="notification-content">
+                    <div class="notification-message">{{ notification.message }}</div>
+                    <div class="notification-time">
+                        {{ notification.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                    </div>
+                </div>
+                <div class="notification-status">
+                    {% if notification.is_read %}
+                    <span class="status-read">Read</span>
+                    {% else %}
+                    <span class="status-unread">Unread</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-notifications">
+            <div class="no-notifications-icon">🔔</div>
+            <h3>No Notifications</h3>
+            <p>You don't have any notifications at the moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.notifications-container {
+    padding: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.notifications-header h1 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.notifications-header p {
+    color: #7f8c8d;
+    margin-top: 0;
+}
+
+.notifications-list {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-bottom: 1px solid #eee;
+}
+
+.notification-item:last-child {
+    border-bottom: none;
+}
+
+.notification-item.unread {
+    background: #f8f9fa;
+}
+
+.notification-icon {
+    font-size: 1.5rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.notification-icon.approval {
+    background: #e8f5e9;
+    color: #388e3c;
+}
+
+.notification-icon.rejection {
+    background: #ffebee;
+    color: #d32f2f;
+}
+
+.notification-icon.general {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-message {
+    margin-bottom: 0.5rem;
+    color: #2c3e50;
+    line-height: 1.5;
+}
+
+.notification-time {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+}
+
+.notification-status {
+    flex-shrink: 0;
+}
+
+.status-read {
+    background: #e0e0e0;
+    color: #616161;
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+}
+
+.status-unread {
+    background: #3498db;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+}
+
+.no-notifications {
+    text-align: center;
+    padding: 3rem;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.no-notifications-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #bdc3c7;
+}
+
+.no-notifications h3 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.no-notifications p {
+    color: #7f8c8d;
+    margin-top: 0;
+}
+
+@media (max-width: 768px) {
+    .notifications-container {
+        padding: 1rem;
+    }
+    
+    .notification-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    
+    .notification-status {
+        align-self: flex-end;
+    }
+}
+</style>
+{% endblock %}

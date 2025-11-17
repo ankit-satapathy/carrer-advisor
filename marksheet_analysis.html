@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="analysis-results">
+    <h1>Your Marksheet Analysis Results</h1>
+    <p class="class-info">Class: <strong>{{ class_type }}</strong> | Board: <strong>{{ board }}</strong></p>
+    
+    {% if extraction_method == 'ocr' %}
+    <div class="extraction-info">
+        <p class="ocr-success">✅ Marks automatically extracted from your uploaded marksheet using AI-powered OCR technology!</p>
+    </div>
+    {% endif %}
+    
+    <!-- OCR Validation Warnings -->
+    {% if session.ocr_flags %}
+    <div class="ocr-warnings">
+        <h3>⚠️ Potential OCR Issues Detected</h3>
+        <p>We noticed some marks that might be OCR extraction errors. Please verify these:</p>
+        <ul>
+            {% for flag in session.ocr_flags %}
+            <li>{{ flag }}</li>
+            {% endfor %}
+        </ul>
+        <div class="ocr-correction-info">
+            <p><strong>Based on your other subject performance, the correct Mathematics mark is likely around 45-54%.</strong></p>
+            <p><strong>Tip:</strong> If any marks seem incorrect, you can re-upload your marksheet or use manual entry for accurate results.</p>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Overall Performance -->
+    <section class="overall-performance">
+        <h2>Overall Performance</h2>
+        <div class="performance-stats">
+            <div class="stat-item">
+                <h3>{{ analysis.percentage }}%</h3>
+                <p>Overall Percentage</p>
+            </div>
+            <div class="stat-item">
+                <h3>{{ analysis.total_marks }}</h3>
+                <p>Total Marks</p>
+            </div>
+            <div class="stat-item">
+                <h3>{{ analysis.subject_marks|length }}</h3>
+                <p>Subjects Analyzed</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Subject-wise Performance -->
+    {% if analysis.subject_marks %}
+    <section class="subject-performance">
+        <h2>Subject-wise Performance</h2>
+        <div class="subjects-grid">
+            {% for subject, marks in analysis.subject_marks.items() %}
+            <div class="subject-card {% if marks|int >= 75 %}excellent{% elif marks|int >= 60 %}good{% else %}needs-improvement{% endif %}">
+                <h3>{{ subject }}</h3>
+                <div class="marks">{{ marks }}%</div>
+                <div class="performance-indicator">
+                    {% if marks|int >= 75 %}
+                        <span class="excellent">Excellent</span>
+                    {% elif marks|int >= 60 %}
+                        <span class="good">Good</span>
+                    {% else %}
+                        <span class="needs-improvement">Needs Improvement</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Strengths -->
+    {% if analysis.strengths %}
+    <section class="strengths-section">
+        <h2>Your Academic Strengths</h2>
+        <div class="strengths-list">
+            {% for strength in analysis.strengths %}
+            <div class="strength-item">
+                <i class="icon-star"></i>
+                <span>{{ strength }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Recommended Streams/Career Paths -->
+    {% if analysis.recommended_streams %}
+    <section class="recommendations">
+        <h2>
+            {% if class_type == '10th' %}
+                Recommended Streams for 11th & 12th
+            {% else %}
+                Recommended Career Paths
+            {% endif %}
+        </h2>
+        
+        {% for recommendation in analysis.recommended_streams %}
+        <div class="recommendation-card">
+            <div class="recommendation-header">
+                <h3>{{ recommendation.stream }}</h3>
+                <span class="suitability {{ recommendation.suitability.lower() }}">
+                    {{ recommendation.suitability }} Suitability
+                </span>
+            </div>
+            <p class="reason">{{ recommendation.reason }}</p>
+            
+            <div class="career-options">
+                <h4>Career Opportunities:</h4>
+                <ul>
+                    {% for career in recommendation.career_options %}
+                    <li>{{ career }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <section class="action-section">
+        <h2>Next Steps</h2>
+        <div class="action-buttons">
+            <a href="{{ url_for('colleges') }}" class="action-btn">Find Colleges</a>
+            <a href="{{ url_for('career_paths') }}" class="action-btn">Explore Career Paths</a>
+            <a href="{{ url_for('quiz') }}" class="action-btn">Take Aptitude Test</a>
+            {% if not session.username %}
+            <a href="{{ url_for('register') }}" class="action-btn primary">Create Account to Save Results</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Tips and Suggestions -->
+    <section class="tips-section">
+        <h2>Tips for Success</h2>
+        <div class="tips-grid">
+            {% if class_type == '10th' %}
+            <div class="tip-card">
+                <h3>Choose Wisely</h3>
+                <p>Select your 11th grade stream based on your interests and strengths, not just marks.</p>
+            </div>
+            <div class="tip-card">
+                <h3>Prepare Early</h3>
+                <p>Start preparing for competitive exams early if you're considering professional courses.</p>
+            </div>
+            <div class="tip-card">
+                <h3>Seek Guidance</h3>
+                <p>Talk to counselors, teachers, and professionals in fields that interest you.</p>
+            </div>
+            {% else %}
+            <div class="tip-card">
+                <h3>Research Thoroughly</h3>
+                <p>Research colleges, courses, and career prospects before making final decisions.</p>
+            </div>
+            <div class="tip-card">
+                <h3>Prepare for Entrance</h3>
+                <p>Most professional courses require entrance exams. Start preparation early.</p>
+            </div>
+            <div class="tip-card">
+                <h3>Consider Alternatives</h3>
+                <p>Keep backup options and consider alternative career paths that match your skills.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<style>
+.analysis-results {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 2rem;
+}
+
+.class-info {
+    text-align: center;
+    font-size: 1.1rem;
+    margin-bottom: 2rem;
+    color: #7f8c8d;
+}
+
+.extraction-info {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.ocr-success {
+    background-color: #d5f4e6;
+    color: #27ae60;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #27ae60;
+    font-weight: bold;
+}
+
+.ocr-warnings {
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #ffc107;
+    margin-bottom: 2rem;
+}
+
+.ocr-warnings h3 {
+    margin-top: 0;
+    color: #856404;
+}
+
+.ocr-warnings ul {
+    margin: 0.5rem 0;
+    padding-left: 1.5rem;
+}
+
+.ocr-warnings li {
+    margin: 0.3rem 0;
+    font-weight: bold;
+}
+
+.ocr-correction-info {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    border: 1px solid #f5c6cb;
+}
+
+.ocr-correction-info p {
+    margin: 0.5rem 0;
+}
+
+.performance-stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    min-width: 150px;
+    margin: 0.5rem;
+}
+
+.stat-item h3 {
+    font-size: 2rem;
+    color: #3498db;
+    margin: 0;
+}
+
+.subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.subject-card {
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    border: 2px solid #ecf0f1;
+}
+
+.subject-card.excellent {
+    border-color: #27ae60;
+    background-color: #d5f4e6;
+}
+
+.subject-card.good {
+    border-color: #f39c12;
+    background-color: #fef9e7;
+}
+
+.subject-card.needs-improvement {
+    border-color: #e74c3c;
+    background-color: #fadbd8;
+}
+
+.subject-card h3 {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.marks {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+}
+
+.performance-indicator span {
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.excellent {
+    background-color: #27ae60;
+    color: white;
+}
+
+.good {
+    background-color: #f39c12;
+    color: white;
+}
+
+.needs-improvement {
+    background-color: #e74c3c;
+    color: white;
+}
+
+.strengths-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.strength-item {
+    background-color: #e8f6f3;
+    color: #27ae60;
+    padding: 0.8rem 1.2rem;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+.recommendation-card {
+    background-color: white;
+    border: 1px solid #ecf0f1;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.recommendation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.suitability {
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.suitability.high {
+    background-color: #27ae60;
+    color: white;
+}
+
+.suitability.medium {
+    background-color: #f39c12;
+    color: white;
+}
+
+.career-options ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+.career-options li {
+    background-color: #f8f9fa;
+    padding: 0.5rem;
+    margin: 0.3rem 0;
+    border-radius: 4px;
+    border-left: 3px solid #3498db;
+}
+
+.tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.tip-card {
+    background-color: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border-left: 4px solid #3498db;
+}
+
+.tip-card h3 {
+    color: #2c3e50;
+    margin-top: 0;
+}
+
+.action-btn.primary {
+    background-color: #e74c3c;
+}
+
+.action-btn.primary:hover {
+    background-color: #c0392b;
+}
+
+@media (max-width: 768px) {
+    .recommendation-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .performance-stats {
+        flex-direction: column;
+    }
+    
+    .subjects-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

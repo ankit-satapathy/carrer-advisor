@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="quiz-container">
+    <!-- Quiz Header -->
+    <div class="quiz-header">
+        <h1>🎯 Career Aptitude Assessment</h1>
+        <p>Discover your ideal career path through this comprehensive aptitude test</p>
+        <div class="quiz-progress" id="quizProgress" style="display: none;">
+            <div class="quiz-progress-bar" id="progressBar"></div>
+        </div>
+        <div class="question-counter" id="questionCounter" style="display: none;">
+            <span id="currentQuestion">1</span> of <span id="totalQuestions">10</span>
+        </div>
+    </div>
+
+    <!-- Quiz Content -->
+    <form method="POST" action="{{ url_for('quiz') }}" id="quizForm">
+        <!-- Question Container -->
+        <div class="question-container" id="questionContainer">
+            <!-- Questions will be dynamically loaded here -->
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="quiz-navigation">
+            <button type="button" class="nav-btn prev-btn" id="prevBtn" disabled>
+                <span>← Previous</span>
+            </button>
+            
+            <div class="question-indicator">
+                <div class="dots-container" id="dotsContainer">
+                    <!-- Dots will be generated dynamically -->
+                </div>
+            </div>
+            
+            <button type="button" class="nav-btn next-btn" id="nextBtn">
+                <span>Next →</span>
+            </button>
+            
+            <button type="submit" class="submit-btn" id="submitBtn" style="display: none;">
+                <span>🎯 Get My Results</span>
+            </button>
+        </div>
+    </form>
+
+    <!-- Quiz Instructions (Initially Hidden) -->
+    <div class="quiz-instructions" id="quizInstructions">
+        <h3>📋 Instructions</h3>
+        <ul>
+            <li>Answer all 10 questions honestly</li>
+            <li>Choose the option that best describes you</li>
+            <li>Use Previous/Next buttons to navigate</li>
+            <li>Your responses will help determine your ideal career path</li>
+        </ul>
+        <button class="start-quiz-btn" id="startQuizBtn">Start Assessment</button>
+    </div>
+</div>
+
+<!-- Quiz Questions Data (Hidden) -->
+<script>
+// Ensure quiz questions are available globally
+window.quizQuestions = [
+    {
+        id: 'q1',
+        question: 'What subjects do you enjoy the most in school?',
+        options: [
+            { value: 'science', text: '🔬 Science subjects (Physics, Chemistry, Biology, Mathematics)' },
+            { value: 'commerce', text: '💼 Commerce subjects (Accountancy, Business Studies, Economics)' },
+            { value: 'arts', text: '🎨 Arts & Humanities (History, Literature, Psychology, Languages)' },
+            { value: 'vocational', text: '🛠️ Technical & Vocational (Computer Science, Engineering, Design)' }
+        ]
+    },
+    {
+        id: 'q2',
+        question: 'What type of activities do you find most engaging?',
+        options: [
+            { value: 'science', text: '🧪 Conducting experiments and research' },
+            { value: 'commerce', text: '📊 Managing projects and analyzing data' },
+            { value: 'arts', text: '✍️ Creative writing and artistic expression' },
+            { value: 'vocational', text: '🔧 Building and creating practical solutions' }
+        ]
+    },
+    {
+        id: 'q3',
+        question: 'Which career fields interest you the most?',
+        options: [
+            { value: 'science', text: '⚕️ Healthcare, Engineering, Research & Development' },
+            { value: 'commerce', text: '🏦 Banking, Finance, Business Management' },
+            { value: 'arts', text: '👨‍🏫 Education, Media, Social Services' },
+            { value: 'vocational', text: '💻 Information Technology, Design, Technical Services' }
+        ]
+    },
+    {
+        id: 'q4',
+        question: 'How do you prefer to approach problem-solving?',
+        options: [
+            { value: 'science', text: '🔍 Through systematic analysis and logical reasoning' },
+            { value: 'commerce', text: '💡 By finding practical and cost-effective solutions' },
+            { value: 'arts', text: '🎭 Using creativity and considering human perspectives' },
+            { value: 'vocational', text: '⚙️ Through hands-on experimentation and technical methods' }
+        ]
+    },
+    {
+        id: 'q5',
+        question: 'What type of work environment appeals to you most?',
+        options: [
+            { value: 'science', text: '🏥 Laboratories, hospitals, research institutions' },
+            { value: 'commerce', text: '🏢 Corporate offices, banks, business centers' },
+            { value: 'arts', text: '🏛️ Schools, studios, community centers, media houses' },
+            { value: 'vocational', text: '🏭 Workshops, tech companies, production facilities' }
+        ]
+    },
+    {
+        id: 'q6',
+        question: 'Which skills do you feel are your strongest?',
+        options: [
+            { value: 'science', text: '🧮 Mathematical and analytical thinking' },
+            { value: 'commerce', text: '📈 Leadership and organizational abilities' },
+            { value: 'arts', text: '🗣️ Communication and interpersonal skills' },
+            { value: 'vocational', text: '🔨 Technical and practical problem-solving' }
+        ]
+    },
+    {
+        id: 'q7',
+        question: 'What motivates you most in your future career?',
+        options: [
+            { value: 'science', text: '🌟 Making scientific discoveries and helping others' },
+            { value: 'commerce', text: '💰 Financial success and business growth' },
+            { value: 'arts', text: '🤝 Making a positive social impact' },
+            { value: 'vocational', text: '⚡ Creating innovative technical solutions' }
+        ]
+    },
+    {
+        id: 'q8',
+        question: 'How do you prefer to learn new things?',
+        options: [
+            { value: 'science', text: '📚 Through theoretical study and practical experiments' },
+            { value: 'commerce', text: '📊 Through case studies and real-world applications' },
+            { value: 'arts', text: '🎨 Through discussion, creativity, and exploration' },
+            { value: 'vocational', text: '🛠️ Through hands-on practice and trial-and-error' }
+        ]
+    },
+    {
+        id: 'q9',
+        question: 'Which of these challenges excites you most?',
+        options: [
+            { value: 'science', text: '🚀 Solving complex scientific or medical problems' },
+            { value: 'commerce', text: '📈 Growing a business or managing large teams' },
+            { value: 'arts', text: '🌍 Addressing social issues and helping communities' },
+            { value: 'vocational', text: '🔧 Developing new technology or improving systems' }
+        ]
+    },
+    {
+        id: 'q10',
+        question: 'Where do you see yourself making the biggest impact?',
+        options: [
+            { value: 'science', text: '🏥 Advancing human health and scientific knowledge' },
+            { value: 'commerce', text: '🏪 Building successful businesses and economic growth' },
+            { value: 'arts', text: '🏫 Educating others and preserving culture' },
+            { value: 'vocational', text: '🏗️ Creating practical solutions for everyday problems' }
+        ]
+    }
+];
+
+// Initialize quiz when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Ensure the quiz questions are available
+    if (window.quizQuestions && document.getElementById('quizForm')) {
+        console.log('Initializing quiz with', window.quizQuestions.length, 'questions');
+        window.quiz = new InteractiveQuiz();
+    }
+});
+</script>
+{% endblock %}

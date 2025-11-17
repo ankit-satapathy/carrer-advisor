@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-wrapper">
+        <!-- Auth Header -->
+        <div class="auth-header">
+            <div class="auth-icon">
+                <span class="icon">🔑</span>
+            </div>
+            <h1>Welcome Back!</h1>
+            <p class="auth-subtitle">Sign in to continue your career journey</p>
+        </div>
+        
+        <!-- Login Form -->
+        <div class="auth-form-container">
+            {% if error %}
+            <div class="error-message">
+                <span class="error-icon">⚠️</span>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+                <div class="input-group">
+                    <label for="username" class="input-label">
+                        <span class="label-icon">👤</span>
+                        <span>Username</span>
+                    </label>
+                    <input type="text" id="username" name="username" class="auth-input" 
+                           placeholder="Enter your username" required autocomplete="username">
+                </div>
+                
+                <div class="input-group">
+                    <label for="password" class="input-label">
+                        <span class="label-icon">🔒</span>
+                        <span>Password</span>
+                    </label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="password" name="password" class="auth-input" 
+                               placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword('password')">
+                            <span class="toggle-icon">👁️</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" name="remember_me">
+                        <span class="checkmark"></span>
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#" class="forgot-password">Forgot password?</a>
+                </div>
+                
+                <button type="submit" class="auth-submit-btn">
+                    <span class="btn-text">Sign In</span>
+                    <span class="btn-icon">→</span>
+                </button>
+            </form>
+            
+            <!-- Social Login Options -->
+            <div class="auth-divider">
+                <span>or continue with</span>
+            </div>
+            
+            <div class="social-login">
+                <button class="social-btn google-btn">
+                    <span class="social-icon">G</span>
+                    <span>Google</span>
+                </button>
+                <button class="social-btn facebook-btn">
+                    <span class="social-icon">f</span>
+                    <span>Facebook</span>
+                </button>
+            </div>
+            
+            <!-- Register Link -->
+            <div class="auth-switch">
+                <p>Don't have an account? 
+                    <a href="{{ url_for('register') }}" class="auth-link">Create Account</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Background Elements -->
+    <div class="auth-background">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+</div>
+
+<script>
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const toggle = input.nextElementSibling.querySelector('.toggle-icon');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        toggle.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        toggle.textContent = '👁️';
+    }
+}
+</script>
+{% endblock %}

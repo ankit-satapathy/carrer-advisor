@@ -1,0 +1,765 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    {% if personalized_insights %}
+    <!-- Personalized Insights Section -->
+    <div class="personalized-insights-section">
+        <div class="insights-header">
+            <h2>💡 Personalized for You</h2>
+            <p>Career recommendations based on your profile and preferences</p>
+        </div>
+        <div class="insights-grid">
+            {% for insight in personalized_insights %}
+            <div class="insight-card">
+                <div class="insight-icon">{{ insight.icon }}</div>
+                <div class="insight-content">
+                    <h3>{{ insight.title }}</h3>
+                    <p>{{ insight.description }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Analysis Results Section (if available) -->
+    {% if analysis_results %}
+    <div class="analysis-summary">
+        <h1>🎯 Your Personalized Career Recommendations</h1>
+        <p class="analysis-info">Based on your {{ analysis_results.class_type }} class marksheet analysis ({{ analysis_results.board }} Board)</p>
+        
+        {% if analysis_results.extraction_method == 'ocr' %}
+        <div class="extraction-info">
+            <p class="ocr-success">✅ Results automatically extracted from your uploaded marksheet using AI</p>
+        </div>
+        {% endif %}
+        
+        <!-- OCR Validation Warnings -->
+        {% if session.ocr_flags %}
+        <div class="ocr-warnings">
+            <h3>⚠️ Potential OCR Issues Detected</h3>
+            <p>We noticed some marks that might be OCR extraction errors. Please verify these:</p>
+            <ul>
+                {% for flag in session.ocr_flags %}
+                <li>{{ flag }}</li>
+                {% endfor %}
+            </ul>
+            <div class="ocr-correction-info">
+                <p><strong>Based on your other subject performance, the correct Mathematics mark is likely around 45-54%.</strong></p>
+                <p><strong>Tip:</strong> If any marks seem incorrect, you can re-upload your marksheet or use manual entry for accurate results.</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Overall Performance Summary -->
+        <div class="performance-summary">
+            <div class="performance-stats">
+                <div class="stat-item">
+                    <h3>{{ analysis_results.analysis.percentage }}%</h3>
+                    <p>Overall Score</p>
+                </div>
+                <div class="stat-item">
+                    <h3>{{ analysis_results.analysis.subject_marks|length }}</h3>
+                    <p>Subjects Analyzed</p>
+                </div>
+                {% if analysis_results.analysis.strengths %}
+                <div class="stat-item">
+                    <h3>{{ analysis_results.analysis.strengths|length }}</h3>
+                    <p>Strong Subjects</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Subject-wise Marks Display -->
+        {% if analysis_results.analysis.subject_marks %}
+        <div class="marks-breakdown">
+            <h3>📈 Your Marksheet Analysis</h3>
+            <div class="marks-grid">
+                {% for subject, marks in analysis_results.analysis.subject_marks.items() %}
+                <div class="mark-item {% if marks|int >= 90 %}outstanding{% elif marks|int >= 75 %}excellent{% elif marks|int >= 60 %}good{% else %}needs-improvement{% endif %}">
+                    <span class="subject-name">{{ subject }}</span>
+                    <span class="mark-value">{{ marks }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Recommended Streams/Paths - Show only the BEST recommendation in detailed format -->
+        {% if analysis_results.analysis.recommended_streams %}
+        <div class="personalized-recommendations">
+            <h2>🎯 Your Best Career Match</h2>
+            <div class="single-recommendation">
+                {% set best_recommendation = analysis_results.analysis.recommended_streams[0] %}
+                <div class="career-path-card recommended">
+                    <div class="recommendation-badge">🏆 RECOMMENDED FOR YOU</div>
+                    <h2>{{ best_recommendation.course or best_recommendation.stream }}</h2>
+                    <p class="path-stream"><strong>Stream:</strong> {{ best_recommendation.stream }}</p>
+                    
+                    <div class="path-section">
+                        <h3>Job Opportunities</h3>
+                        <p>{{ best_recommendation.career_options | join(', ') }}</p>
+                    </div>
+                    
+                    {% if best_recommendation.higher_education %}
+                    <div class="path-section">
+                        <h3>Higher Education Options</h3>
+                        <p>{{ best_recommendation.higher_education }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if best_recommendation.government_exams %}
+                    <div class="path-section">
+                        <h3>Government Exams</h3>
+                        <p>{{ best_recommendation.government_exams }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if best_recommendation.skills_required %}
+                    <div class="path-section">
+                        <h3>Skills Required</h3>
+                        <p>{{ best_recommendation.skills_required }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="path-section analysis-reason">
+                        <h3>Why This is Perfect for You</h3>
+                        <p class="reason-text">{{ best_recommendation.reason }}</p>
+                        <span class="suitability-badge {{ best_recommendation.suitability.lower() }}">
+                            {{ best_recommendation.suitability }} Match
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="divider"></div>
+    </div>
+    {% endif %}
+    
+    <!-- Only show general career paths if no analysis results are available -->
+    {% if not analysis_results %}
+    <h1>Career Paths</h1>
+    
+    <div class="filter-section">
+        <h2>Filter by Stream</h2>
+        <div class="stream-filters">
+            <a href="{{ url_for('career_paths') }}" class="filter-btn {% if not request.args.get('stream') %}active{% endif %}">All Streams</a>
+            <a href="{{ url_for('career_paths', stream='science') }}" class="filter-btn {% if request.args.get('stream') == 'science' %}active{% endif %}">Science</a>
+              <a href="{{ url_for('career_paths', stream='commerce') }}" class="filter-btn {% if request.args.get('stream') == 'commerce' %}active{% endif %}">Commerce</a>
+            <a href="{{ url_for('career_paths', stream='arts') }}" class="filter-btn {% if request.args.get('stream') == 'arts' %}active{% endif %}">Arts</a>
+            <a href="{{ url_for('career_paths', stream='vocational') }}" class="filter-btn {% if request.args.get('stream') == 'vocational' %}active{% endif %}">Vocational</a>
+        </div>
+    </div>
+    
+    <div class="career-paths-list">
+        {% if career_paths %}
+            {% for path in career_paths %}
+            <div class="career-path-card">
+                <h2>{{ path.course }}</h2>
+                <p class="path-stream"><strong>Stream:</strong> {{ path.stream|capitalize }}</p>
+                
+                {% if path.jobs %}
+                <div class="path-section">
+                    <h3>Job Opportunities</h3>
+                    <p>{{ path.jobs }}</p>
+                </div>
+                {% endif %}
+                
+                {% if path.higher_education %}
+                <div class="path-section">
+                    <h3>Higher Education Options</h3>
+                    <p>{{ path.higher_education }}</p>
+                </div>
+                {% endif %}
+                
+                {% if path.government_exams %}
+                <div class="path-section">
+                    <h3>Government Exams</h3>
+                    <p>{{ path.government_exams }}</p>
+                </div>
+                {% endif %}
+                
+                {% if path.skills_required %}
+                <div class="path-section">
+                    <h3>Skills Required</h3>
+                    <p>{{ path.skills_required }}</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-results">
+                <p>No career paths found for the selected stream.</p>
+            </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <!-- When analysis results are available, show action buttons -->
+    <div class="analysis-actions">
+        <a href="{{ url_for('career_paths') }}" class="btn-secondary">Explore All Career Paths</a>
+        <a href="{{ url_for('upload_marksheet') }}" class="btn-primary">Analyze Another Marksheet</a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.analysis-summary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 2rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+/* OCR Warnings */
+.ocr-warnings {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: #FFD700;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #FFD700;
+    margin: 1rem 0;
+}
+
+.ocr-warnings h3 {
+    margin-top: 0;
+    color: #FFD700;
+}
+
+.ocr-warnings ul {
+    margin: 0.5rem 0;
+    padding-left: 1.5rem;
+}
+
+.ocr-warnings li {
+    margin: 0.3rem 0;
+    font-weight: bold;
+}
+
+.ocr-correction-info {
+    background-color: rgba(248, 215, 218, 0.3);
+    color: #fff;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    border: 1px solid rgba(245, 198, 203, 0.5);
+}
+
+.ocr-correction-info p {
+    margin: 0.5rem 0;
+}
+
+/* Personalized Insights Styles */
+.personalized-insights-section {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.insights-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.insights-header h2 {
+    color: #2c3e50;
+    font-size: 1.8rem;
+    margin: 0 0 0.5rem 0;
+}
+
+.insights-header p {
+    color: #6c757d;
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.insight-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.insight-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.insight-icon {
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+    min-width: 60px;
+}
+
+.insight-content h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.insight-content p {
+    margin: 0;
+    color: #6c757d;
+    line-height: 1.5;
+    font-size: 0.95rem;
+}
+
+.analysis-summary h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 2.2rem;
+}
+
+.analysis-info {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    margin-bottom: 1.5rem;
+}
+
+.extraction-info {
+    margin-bottom: 1.5rem;
+}
+
+.ocr-success {
+    background-color: rgba(255,255,255,0.15);
+    padding: 0.8rem 1.2rem;
+    border-radius: 8px;
+    border-left: 4px solid #4CAF50;
+    font-weight: bold;
+}
+
+.performance-summary {
+    margin: 1.5rem 0;
+}
+
+.performance-stats {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.stat-item {
+    text-align: center;
+    background-color: rgba(255,255,255,0.1);
+    padding: 1.2rem;
+    border-radius: 10px;
+    min-width: 120px;
+    backdrop-filter: blur(10px);
+}
+
+.stat-item h3 {
+    font-size: 2rem;
+    margin: 0;
+    color: #FFD700;
+}
+
+.stat-item p {
+    margin: 0.5rem 0 0 0;
+    opacity: 0.9;
+}
+
+.personalized-recommendations {
+    margin: 2rem 0;
+}
+
+.single-recommendation {
+    display: flex;
+    justify-content: center;
+    margin: 1rem 0;
+}
+
+.career-path-card.recommended {
+    background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+    border: 4px solid #FFD700;
+    border-radius: 20px;
+    padding: 2rem;
+    margin: 1rem 0;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    position: relative;
+    transform: scale(1.02);
+}
+
+.recommendation-badge {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    color: #333;
+    padding: 0.6rem 1.5rem;
+    border-radius: 25px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+
+.career-path-card.recommended h2 {
+    color: #2c3e50;
+    margin: 1rem 0 0.5rem 0;
+    font-size: 2rem;
+}
+
+.career-path-card.recommended .path-stream {
+    color: #667eea;
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-bottom: 1.5rem;
+}
+
+.career-path-card.recommended .path-section {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border-left: 4px solid #667eea;
+}
+
+.career-path-card.recommended .path-section h3 {
+    color: #2c3e50;
+    margin: 0 0 0.8rem 0;
+    font-size: 1.2rem;
+}
+
+.career-path-card.recommended .path-section p {
+    color: #333;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.analysis-reason {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%) !important;
+    border-left: 4px solid #2196F3 !important;
+}
+
+.reason-text {
+    font-style: italic;
+    color: #555 !important;
+    margin-bottom: 1rem !important;
+}
+
+.suitability-badge {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+.suitability-badge.high {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.suitability-badge.medium {
+    background-color: #FF9800;
+    color: white;
+}
+
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin: 1rem 0;
+}
+
+.recommendation-card.priority {
+    background: white;
+    color: #333;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    border: 3px solid #FFD700;
+    position: relative;
+}
+
+.recommendation-card.priority::before {
+    content: "✨ RECOMMENDED FOR YOU";
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    background: #FFD700;
+    color: #333;
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+.recommendation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.recommendation-header h3 {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.suitability {
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.suitability.high {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.suitability.medium {
+    background-color: #FF9800;
+    color: white;
+}
+
+.reason {
+    font-style: italic;
+    color: #666;
+    margin-bottom: 1rem;
+}
+
+.career-options ul {
+    list-style-type: none;
+    padding: 0;
+    margin: 0.5rem 0 0 0;
+}
+
+.next-steps {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid #e9ecef;
+}
+
+.next-steps h4 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+}
+
+.action-list {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+}
+
+.action-list li {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    padding: 0.8rem 1rem;
+    margin: 0.6rem 0;
+    border-radius: 10px;
+    border-left: 4px solid #2196F3;
+    color: #333;
+    font-weight: 500;
+}
+
+.analysis-actions {
+    text-align: center;
+    margin: 2rem 0;
+    padding: 2rem;
+    background: #f8f9fa;
+    border-radius: 15px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 25px;
+    text-decoration: none;
+    font-weight: bold;
+    margin: 0 1rem;
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: white;
+    color: #667eea;
+    padding: 1rem 2rem;
+    border: 2px solid #667eea;
+    border-radius: 25px;
+    text-decoration: none;
+    font-weight: bold;
+    margin: 0 1rem;
+    display: inline-block;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.marks-breakdown {
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+}
+
+.marks-breakdown h3 {
+    color: white;
+    margin: 0 0 1.5rem 0;
+    text-align: center;
+    font-size: 1.3rem;
+}
+
+.marks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.mark-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.mark-item:hover {
+    transform: translateY(-3px);
+}
+
+.mark-item.outstanding {
+    border-left: 5px solid #4CAF50;
+    background: linear-gradient(135deg, #E8F5E8 0%, #F0FFF0 100%);
+}
+
+.mark-item.excellent {
+    border-left: 5px solid #2196F3;
+    background: linear-gradient(135deg, #E3F2FD 0%, #F3E5F5 100%);
+}
+
+.mark-item.good {
+    border-left: 5px solid #FF9800;
+    background: linear-gradient(135deg, #FFF3E0 0%, #FFEBEE 100%);
+}
+
+.mark-item.needs-improvement {
+    border-left: 5px solid #F44336;
+    background: linear-gradient(135deg, #FFEBEE 0%, #FCE4EC 100%);
+}
+
+.subject-name {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 1rem;
+}
+
+.mark-value {
+    font-weight: bold;
+    font-size: 1.2rem;
+    color: #2c3e50;
+    background: rgba(102, 126, 234, 0.1);
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+}
+
+.divider {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    margin: 2rem 0;
+}
+
+@media (max-width: 768px) {
+    .analysis-summary {
+        padding: 1.5rem;
+    }
+    
+    .analysis-summary h1 {
+        font-size: 1.8rem;
+    }
+    
+    .performance-stats {
+        flex-direction: column;
+    }
+    
+    .marks-grid {
+        grid-template-columns: 1fr;
+        gap: 0.8rem;
+    }
+    
+    .mark-item {
+        padding: 0.8rem 1rem;
+    }
+    
+    .subject-name {
+        font-size: 0.9rem;
+    }
+    
+    .mark-value {
+        font-size: 1.1rem;
+    }
+    
+    .single-recommendation {
+        padding: 0 1rem;
+    }
+    
+    .career-path-card.recommended {
+        padding: 1.5rem;
+        transform: none;
+        margin: 0.5rem 0;
+    }
+    
+    .recommendation-badge {
+        font-size: 0.75rem;
+        padding: 0.4rem 1rem;
+        left: 1rem;
+        transform: none;
+    }
+    
+    .career-path-card.recommended h2 {
+        font-size: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    
+    .career-path-card.recommended .path-section {
+        padding: 0.8rem;
+        margin: 1rem 0;
+    }
+    
+    .btn-primary, .btn-secondary {
+        display: block;
+        margin: 0.5rem auto;
+        width: 80%;
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}
